@@ -55,9 +55,9 @@ describe('companies.service', () => {
       updatedAt: '2026-01-02T00:00:00Z',
     })
 
-    const result = await companiesService.createCompany({ cuit: '1', legalName: 'Acme' })
+    const result = await companiesService.createCompany({ cuit: '1', legalName: 'Acme' }, null)
 
-    expect(repositoryMock.createCompany).toHaveBeenCalledWith({ cuit: '1', legalName: 'Acme' })
+    expect(repositoryMock.createCompany).toHaveBeenCalledWith({ cuit: '1', legalName: 'Acme' }, null)
     expect(repositoryMock.createCompanyBillingContact).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'company-1' }),
       { cuit: '1', legalName: 'Acme' },
@@ -86,7 +86,7 @@ describe('companies.service', () => {
     })
     repositoryMock.createCompanyBillingContact.mockResolvedValue(null)
 
-    const result = await companiesService.createCompany({ cuit: '1', legalName: 'Acme' })
+    const result = await companiesService.createCompany({ cuit: '1', legalName: 'Acme' }, null)
     expect(result.billingContact).toBeNull()
   })
 })

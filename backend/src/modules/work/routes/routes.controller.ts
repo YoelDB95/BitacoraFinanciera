@@ -10,7 +10,7 @@ import routesService from "./routes.service.js";
 const createRoute = async (req: Request, res: Response): Promise<Response> => {
   try {
     const route = req.body
-    const response = await routesService.createRoute(route)
+    const response = await routesService.createRoute(route, req.user?.id ?? null)
     return res.status(201).json(response)
   } catch(e) {
     console.error(e)

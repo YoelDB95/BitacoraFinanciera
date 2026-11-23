@@ -45,7 +45,7 @@ const createCompany = async (req: Request<Record<string, string>, unknown, Creat
     return res.status(400).json({ error: 'cuit, legalName, email y nombre del contacto de facturación son obligatorios' });
 
   try {
-    const company = await companiesService.createCompany(req.body);
+    const company = await companiesService.createCompany(req.body, req.user?.id ?? null);
     return res.status(201).json(company);
   } catch(error) {
     return res

@@ -8,6 +8,10 @@ const findByEmail = async (email: string) => {
   return user;
 }
 
+const findById = async (id: string) => {
+  return await db.orm.public.Users.where(user => user.id.eq(id)).first();
+}
+
 const create = async ({ email, passwordHash, name }: { email: string; passwordHash: string; name: string }) => {
   // Implement the logic to create a new user in your database
   // For example, using an ORM or direct database query
@@ -22,4 +26,4 @@ const create = async ({ email, passwordHash, name }: { email: string; passwordHa
   return newUser;
 }
 
-export default { findByEmail, create }
+export default { findByEmail, create, findById }

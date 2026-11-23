@@ -8,8 +8,8 @@ import { toIso } from '../../../lib/utils.js';
 import { CreateCompanyInput, RoutingType } from './companies.types.js';
 import routesRepository from '../routes/routes.repository.js';
 
-const createCompany = async (body: CreateCompanyInput) => {
-  const company = await companiesRepository.createCompany(body);
+const createCompany = async (body: CreateCompanyInput, userId: string | null) => {
+  const company = await companiesRepository.createCompany(body, userId);
   
  	let billingContact = null;
   billingContact = await companiesRepository.createCompanyBillingContact(company, body);

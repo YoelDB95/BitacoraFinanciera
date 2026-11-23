@@ -25,7 +25,7 @@ const getCompany = (companyId: string) => {
   .first()
 }
 
-const createCompany = async (companyData: CreateCompanyInput) => {
+const createCompany = async (companyData: CreateCompanyInput, userId: string | null) => {
 	const newCompany = await db.orm.public.Companies.create({
     cuit: companyData.cuit,
     legalName: companyData.legalName,
@@ -33,6 +33,7 @@ const createCompany = async (companyData: CreateCompanyInput) => {
     billingAddress: companyData.billingAddress ?? null,
     active: true,
     routingType: companyData.routingType ?? 'ROUTE',
+    userId: userId ?? null,
   })
 
 	return newCompany

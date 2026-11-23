@@ -51,7 +51,8 @@ const getRoutes = async (filters: FilterRoutes) => {
         cc.legal_name AS legal_name,
         cc.routing_type::text AS company_routing_type,
         COALESCE(rt.code, '') AS route_type_code,
-        COALESCE(rt.name, '') AS route_type_name
+        COALESCE(rt.name, '') AS route_type_name,
+        rr.user_id
       FROM routes rr
       INNER JOIN route_companies rc ON rr.id = rc.route_id
       INNER JOIN companies cc ON cc.id = rc.company_id
@@ -74,7 +75,8 @@ const getRoutes = async (filters: FilterRoutes) => {
         legal_name: 'pg/varchar@1',
         company_routing_type: 'pg/varchar@1',
         route_type_code: 'pg/varchar@1',
-        route_type_name: 'pg/varchar@1'
+        route_type_name: 'pg/varchar@1',
+        user_id: 'pg/uuid@1'
       })
       .build();
   }
@@ -102,7 +104,8 @@ const getRoutes = async (filters: FilterRoutes) => {
         cc.legal_name AS legal_name,
         cc.routing_type::text AS company_routing_type,
         COALESCE(rt.code, '') AS route_type_code,
-        COALESCE(rt.name, '') AS route_type_name
+        COALESCE(rt.name, '') AS route_type_name,
+        rr.user_id  
       FROM routes rr
       INNER JOIN route_companies rc ON rr.id = rc.route_id
       INNER JOIN companies cc ON cc.id = rc.company_id
@@ -129,7 +132,8 @@ const getRoutes = async (filters: FilterRoutes) => {
         legal_name: 'pg/varchar@1',
         company_routing_type: 'pg/varchar@1',
         route_type_code: 'pg/varchar@1',
-        route_type_name: 'pg/varchar@1'
+        route_type_name: 'pg/varchar@1',
+        user_id: 'pg/uuid@1'
       })
       .build();
   }
@@ -137,13 +141,13 @@ const getRoutes = async (filters: FilterRoutes) => {
   return await runtime.query(plan);
 }
 
-const createRouteWithCompanies = async (route: Route, companyRoute:CompanyRouteWithoutRouteID[]) => {
+const createRouteWithCompanies = async (route: Route, companyRoute:CompanyRouteWithoutRouteID[], userId: string | null) => {
   return db.transaction(async (tx) => {
     const newRoute = await tx.orm.public.Routes.create({
       destinationCity: route.destinationCity,
       notes: route.notes ?? null,
       routeDate: route.routeDate,
-      userId: route.userId ?? null,
+      userId: userId ?? null,
       vehicleKmEnd: route.vehicleKmEnd == null ? null : String(route.vehicleKmEnd),
       vehicleKmStart: String(route.vehicleKmStart),
     })
@@ -194,7 +198,7 @@ const updateRouteWithCompanies = async (routeId: string, companyRouteID: string,
         routeDate: companyRouteData.routeDate,
         userId: companyRouteData.userId ?? null,
         vehicleKmEnd: companyRouteData.vehicleKmEnd == null ? null : String(companyRouteData.vehicleKmEnd),
-        vehicleKmStart: String(companyRouteData.vehicleKmStart),
+        vehicleKmStart: String(companyRouteData.vehicleKmStart)
       })
 
     const updatedCompanyRoute = await tx.orm.public.RouteCompanies

@@ -42,7 +42,7 @@ const getRoutes = (filters: FilterRoutes) => {
   return routesRepository.getRoutes(filters)
 }
 
-const createRoute = async (route: CreateRouteInput) => {
+const createRoute = async (route: CreateRouteInput, userId: string | null) => {
   if (
     !route.routeDate ||
     !Number.isFinite(route.vehicleKmStart) ||
@@ -59,8 +59,6 @@ const createRoute = async (route: CreateRouteInput) => {
       route.vehicleKmEnd < route.vehicleKmStart)
   )
     throw new Error('Los kilómetros finales deben ser válidos y no menores que los iniciales');
-
-  console.log('Creando ruta con los siguientes datos:', route)
   
   let { companies } = route
   
@@ -107,7 +105,7 @@ const createRoute = async (route: CreateRouteInput) => {
     newCompanyRoutes.push(newCompany)
 	}
   
-  return routesRepository.createRouteWithCompanies(newRoute, newCompanyRoutes)
+  return routesRepository.createRouteWithCompanies(newRoute, newCompanyRoutes, userId)
 }
 
 const modifyRoute = async (route: UpdateRouteInput) => {
