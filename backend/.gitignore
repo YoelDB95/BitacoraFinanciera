@@ -7,3 +7,9 @@ dist/
 .devin/
 coverage/
 *.sql
+
+.dockerignore
+Dockerfile
+compose.audit.yaml
+
+csvToApi.ts
