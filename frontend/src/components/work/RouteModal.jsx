@@ -3,7 +3,13 @@ import Modal from '../ui/Modal.jsx'
 import Icon from '../ui/Icon.jsx'
 import ErrorNotice from '../ui/ErrorNotice.jsx'
 import FormErrors from '../ui/FormErrors.jsx'
-import { formatCurrency, toInputDate } from '../../lib/format.js'
+import ConfirmDialog from '../ui/ConfirmDialog.jsx'
+import {
+  formatCount,
+  formatCurrency,
+  formatDate,
+  toInputDate,
+} from '../../lib/format.js'
 import { getRates } from '../../lib/api.js'
 
 function toText(value) {
@@ -155,6 +161,8 @@ function RouteForm({
   const [submitError, setSubmitError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [deleteError, setDeleteError] = useState(null)
   const [form, setForm] = useState(() => ({
     fecha: route?.fecha || toInputDate(),
     city: route?.city || '',
@@ -406,24 +414,32 @@ function RouteForm({
     }
   }
 
-  const handleDeleteRoute = async () => {
+  const requestDeleteRoute = () => {
+    if (!onDeleteRoute || !route?.routeId) return
+    setSubmitError(null)
+    setDeleteError(null)
+    setDeleteDialogOpen(true)
+  }
+
+  const cancelDeleteRoute = () => {
+    if (deleting) return
+    setDeleteDialogOpen(false)
+    setDeleteError(null)
+  }
+
+  const confirmDeleteRoute = async () => {
     if (!onDeleteRoute || !route?.routeId) return
 
-    if (
-      !window.confirm(
-        '¿Eliminar la ruta completa? También se quitarán todas las empresas asociadas.',
-      )
-    )
-      return
-
     setSubmitError(null)
+    setDeleteError(null)
     setDeleting(true)
 
     try {
       await onDeleteRoute(route)
+      setDeleteDialogOpen(false)
       onDone()
     } catch (err) {
-      setSubmitError(err)
+      setDeleteError(err)
     } finally {
       setDeleting(false)
     }
@@ -736,7 +752,7 @@ function RouteForm({
             type="button"
             className="button button--danger"
             style={{ marginRight: 'auto' }}
-            onClick={handleDeleteRoute}
+            onClick={requestDeleteRoute}
             disabled={busy}
           >
             <Icon name="trash" size={15} />
@@ -765,6 +781,25 @@ function RouteForm({
               : 'Guardar ruta'}
         </button>
       </div>
+
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        title="Eliminar ruta completa"
+        description="Se quitará la ruta y todas las empresas asociadas. Esta acción no se puede deshacer."
+        details={[
+          { label: 'Fecha', value: formatDate(route?.fecha) },
+          { label: 'Ciudad', value: route?.city },
+          {
+            label: 'Empresas',
+            value: formatCount(route?.empresas?.length ?? 0),
+          },
+        ]}
+        confirmLabel="Eliminar ruta"
+        loading={deleting}
+        error={deleteError}
+        onConfirm={confirmDeleteRoute}
+        onCancel={cancelDeleteRoute}
+      />
     </form>
   )
 }

@@ -3,6 +3,7 @@ import Icon from '../components/ui/Icon.jsx'
 import EmptyState from '../components/ui/EmptyState.jsx'
 import ErrorNotice from '../components/ui/ErrorNotice.jsx'
 import ErrorState from '../components/ui/ErrorState.jsx'
+import ConfirmDialog from '../components/ui/ConfirmDialog.jsx'
 import RouteList from '../components/routes/RouteList.jsx'
 import RouteModal from '../components/work/RouteModal.jsx'
 import { useCompanies } from '../hooks/useCompanies.js'
@@ -13,7 +14,12 @@ import {
   getRoutes,
   updateRoute,
 } from '../lib/api.js'
-import { formatCount, formatMonth, toInputMonth } from '../lib/format.js'
+import {
+  formatCount,
+  formatDate,
+  formatMonth,
+  toInputMonth,
+} from '../lib/format.js'
 import { companyLabel, routeEntryLabel } from '../lib/routeDisplay.js'
 
 function createDefaultFilters() {
@@ -53,6 +59,8 @@ export default function Rutas() {
   const [modalOpen, setModalOpen] = useState(false)
   const [editingRoute, setEditingRoute] = useState(null)
   const [deletingId, setDeletingId] = useState('')
+  const [pendingDeleteRoute, setPendingDeleteRoute] = useState(null)
+  const [deleteError, setDeleteError] = useState(null)
   const [actionError, setActionError] = useState(null)
   const [error, setError] = useState(null)
   const [routes, setRoutes] = useState([])
@@ -225,7 +233,7 @@ export default function Rutas() {
     setModalOpen(true)
   }
 
-  const handleDeleteCompanyRoute = async (route) => {
+  const requestDeleteCompanyRoute = (route) => {
     const routeCompanyId = route?.routeCompanyId ?? route?.id
 
     if (!routeCompanyId) {
@@ -235,26 +243,35 @@ export default function Rutas() {
       return
     }
 
-    const company = routeEntryLabel(route.empresas?.[0], companyIndex)
+    setActionError(null)
+    setDeleteError(null)
+    setPendingDeleteRoute(route)
+  }
 
-    if (
-      !window.confirm(
-        `¿Quitar ${company} de esta ruta? La ruta y las demás empresas no se modifican.`,
-      )
-    )
-      return
+  const confirmDeleteCompanyRoute = async () => {
+    const routeCompanyId =
+      pendingDeleteRoute?.routeCompanyId ?? pendingDeleteRoute?.id
+    if (!routeCompanyId) return
 
     setActionError(null)
+    setDeleteError(null)
     setDeletingId(routeCompanyId)
 
     try {
       await deleteCompanyRoute(routeCompanyId)
+      setPendingDeleteRoute(null)
       await loadRoutes(filters)
     } catch (err) {
-      setActionError(err)
+      setDeleteError(err)
     } finally {
       setDeletingId('')
     }
+  }
+
+  const cancelDeleteCompanyRoute = () => {
+    if (deletingId) return
+    setPendingDeleteRoute(null)
+    setDeleteError(null)
   }
 
   const handleDeleteRoute = async (route) => {
@@ -266,6 +283,7 @@ export default function Rutas() {
     await loadRoutes(filters)
   }
 
+  const deleteEntry = pendingDeleteRoute?.empresas?.[0]
   const periodLabel = formatMonth(filters.month)
 
   const summary = [
@@ -414,7 +432,7 @@ export default function Rutas() {
           routes={visible}
           companyIndex={companyIndex}
           onEdit={handleEditRoute}
-          onDelete={handleDeleteCompanyRoute}
+          onDelete={requestDeleteCompanyRoute}
           busyId={deletingId}
         />
       ) : (
@@ -457,6 +475,29 @@ export default function Rutas() {
         onDeleteRoute={handleDeleteRoute}
         route={editingRoute}
         companies={modalCompanies}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteRoute)}
+        title="Quitar empresa de la ruta"
+        description="La ruta y las demás empresas asociadas no se modifican."
+        details={[
+          {
+            label: 'Empresa',
+            value: routeEntryLabel(deleteEntry, companyIndex),
+          },
+          { label: 'Fecha', value: formatDate(pendingDeleteRoute?.fecha) },
+          { label: 'Ciudad', value: pendingDeleteRoute?.city },
+          {
+            label: 'Paquetes',
+            value: `${formatCount(deleteEntry?.paquetes)} recibidos · ${formatCount(deleteEntry?.noEntregados)} no entregados`,
+          },
+        ]}
+        confirmLabel="Quitar empresa"
+        loading={Boolean(deletingId)}
+        error={deleteError}
+        onConfirm={confirmDeleteCompanyRoute}
+        onCancel={cancelDeleteCompanyRoute}
       />
     </>
   )

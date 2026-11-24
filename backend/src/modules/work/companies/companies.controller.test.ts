@@ -92,7 +92,7 @@ describe('companies.controller', () => {
 
     await companiesController.createCompany(createReq({ body }), res)
 
-    expect(serviceMock.createCompany).toHaveBeenCalledWith(body)
+    expect(serviceMock.createCompany).toHaveBeenCalledWith(body, null)
     expect(res.status).toHaveBeenCalledWith(201)
   })
 
@@ -114,4 +114,25 @@ describe('companies.controller', () => {
 
     expect(res.status).toHaveBeenCalledWith(500)
   })
+
+  it('createCompany transmite el ID del usuario autenticado', async () => {
+    serviceMock.createCompany.mockResolvedValue({ company: { id: '1' } })
+
+    const body = {
+      cuit: '1',
+      legalName: 'Acme',
+      billingContactEmail: 'a@a.com',
+      billingContactName: 'Ana',
+    }
+
+    const res = createRes()
+    const req = createReq({
+      body,
+      user: { id: 'user-123' },
+    })
+
+    await companiesController.createCompany(req, res)
+
+    expect(serviceMock.createCompany).toHaveBeenCalledWith(body, 'user-123')
+  })  
 })

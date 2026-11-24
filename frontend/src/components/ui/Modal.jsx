@@ -10,6 +10,8 @@ export default function Modal({
   children,
   footer,
   icon = 'receipt',
+  initialFocus,
+  dismissible = true,
 }) {
   const panelRef = useRef(null)
 
@@ -17,7 +19,7 @@ export default function Modal({
     if (!open) return undefined
 
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape' && dismissible) onClose()
     }
 
     const previousOverflow = document.body.style.overflow
@@ -25,7 +27,7 @@ export default function Modal({
     document.addEventListener('keydown', onKeyDown)
 
     const focusTarget = panelRef.current?.querySelector(
-      'input, select, textarea, button',
+      initialFocus ?? 'input, select, textarea, button',
     )
     focusTarget?.focus()
 
@@ -33,7 +35,7 @@ export default function Modal({
       document.body.style.overflow = previousOverflow
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [open, onClose])
+  }, [open, onClose, initialFocus, dismissible])
 
   if (!open) return null
 
@@ -41,7 +43,7 @@ export default function Modal({
     <div
       className="modal-overlay"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (event.target === event.currentTarget && dismissible) onClose()
       }}
     >
       <div
@@ -59,14 +61,16 @@ export default function Modal({
             <h2 className="modal__title">{title}</h2>
             {description && <p className="modal__desc">{description}</p>}
           </div>
-          <button
-            type="button"
-            className="icon-button modal__close"
-            onClick={onClose}
-            aria-label="Cerrar"
-          >
-            <Icon name="close" size={16} />
-          </button>
+          {dismissible && (
+            <button
+              type="button"
+              className="icon-button modal__close"
+              onClick={onClose}
+              aria-label="Cerrar"
+            >
+              <Icon name="close" size={16} />
+            </button>
+          )}
         </div>
 
         <div className="modal__body">{children}</div>
