@@ -28,7 +28,6 @@ const authenticate = async (req: Request, res: Response, next: NextFunction) => 
 
   try {
     const decoded = jwt.verify(token, secret);
-    console.log('Decoded token:', decoded)
 
     if (typeof decoded === "string" || typeof decoded.id !== "string") {
       return res.status(401).json({ message: 'Invalid token payload' });
@@ -50,4 +49,13 @@ const authenticate = async (req: Request, res: Response, next: NextFunction) => 
   }
 }
 
-export default { authenticate }
+const unknownEndpoint = (req: Request, res: Response) => {
+    res.status(404).send({ error: 'unknown endpoint' })
+}
+
+const handleError = (error: Error, req: Request, res: Response, next: NextFunction) => {
+  console.log('error captado por middleware:', error)
+
+  next(error)
+}
+export default { authenticate, handleError, unknownEndpoint }

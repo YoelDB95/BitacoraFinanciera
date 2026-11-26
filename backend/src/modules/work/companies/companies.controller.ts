@@ -4,7 +4,7 @@ Recibe la petición HTTP, extrae los datos y devuelve la respuesta.
 
 import companiesService from './companies.service.js';
 import { type Request, type Response } from 'express';
-import {toIso, activeRateAmount} from '../../../lib/utils.js'
+import {toIso, activeRateAmount} from '../../../utils/utils.js'
 import type { CreateCompanyInput, RoutingType } from './companies.types.js';
 
 

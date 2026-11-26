@@ -4,7 +4,7 @@
 */
 
 import companiesRepository from './companies.repository.js'
-import { toIso } from '../../../lib/utils.js';
+import { toIso } from '../../../utils/utils.js';
 import { CreateCompanyInput, RoutingType } from './companies.types.js';
 import routesRepository from '../routes/routes.repository.js';
 
