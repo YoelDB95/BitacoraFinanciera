@@ -16,6 +16,7 @@ import { saveSession } from './authStorage.js'
 import { ApiError, isApiError } from './errors.js'
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   setUnauthorizedHandler(null)
   localStorage.clear()
@@ -667,6 +668,39 @@ describe('API error normalization', () => {
       code: 'REQUEST_TIMEOUT',
       retryable: true,
     })
+  })
+
+  it('aborts a login request that exceeds the timeout', async () => {
+    vi.useFakeTimers()
+    const abortError = new Error('The user aborted a request')
+    abortError.name = 'AbortError'
+    const fetchMock = vi.fn(
+      (_url, options) =>
+        new Promise((_resolve, reject) => {
+          options.signal.addEventListener(
+            'abort',
+            () => reject(abortError),
+            { once: true },
+          )
+        }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const errorPromise = captureError(
+      login({ email: 'yoel@example.com', password: 'secreto' }),
+    )
+    await vi.advanceTimersByTimeAsync(20_000)
+
+    await expect(errorPromise).resolves.toMatchObject({
+      kind: 'timeout',
+      source: 'network',
+      code: 'REQUEST_TIMEOUT',
+      retryable: true,
+    })
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/api/auth/login'),
+      expect.objectContaining({ signal: expect.anything() }),
+    )
   })
 
   it('preserves status, code, details and request id from backend errors', async () => {

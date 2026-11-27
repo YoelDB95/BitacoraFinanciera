@@ -5,6 +5,8 @@ import ErrorNotice from '../components/ui/ErrorNotice.jsx'
 import FormErrors from '../components/ui/FormErrors.jsx'
 import { useAuth } from '../hooks/useAuth.js'
 
+import '../styles/auth.css'
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MIN_PASSWORD_LENGTH = 6
 

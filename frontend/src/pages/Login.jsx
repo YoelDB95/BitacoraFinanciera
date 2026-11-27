@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import Icon from '../components/ui/Icon.jsx'
 import ErrorNotice from '../components/ui/ErrorNotice.jsx'
 import FormErrors from '../components/ui/FormErrors.jsx'
 import { useAuth } from '../hooks/useAuth.js'
+
+import '../styles/auth.css'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -33,6 +35,14 @@ export default function Login() {
   const [errors, setErrors] = useState({})
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const [slowRequest, setSlowRequest] = useState(false)
+
+  useEffect(() => {
+    if (!submitting) return undefined
+
+    const timer = setTimeout(() => setSlowRequest(true), 5000)
+    return () => clearTimeout(timer)
+  }, [submitting])
 
   if (isAuthenticated) return <Navigate to={from} replace />
 
@@ -51,6 +61,7 @@ export default function Login() {
     setError(null)
     if (Object.keys(nextErrors).length > 0) return
 
+    setSlowRequest(false)
     setSubmitting(true)
     try {
       await login(values)
@@ -58,12 +69,14 @@ export default function Login() {
     } catch (err) {
       setError(err)
     } finally {
+      setSlowRequest(false)
       setSubmitting(false)
     }
   }
 
   const invalidCredentials =
     error?.status === 401 || error?.code === 'INVALID_CREDENTIALS'
+  const timedOut = error?.code === 'REQUEST_TIMEOUT' || error?.kind === 'timeout'
 
   return (
     <div className="auth-page">
@@ -97,7 +110,9 @@ export default function Login() {
             hint={
               invalidCredentials
                 ? 'Revisá el correo y la contraseña e intentá de nuevo.'
-                : undefined
+                : timedOut
+                  ? 'El servidor puede haber estado inactivo. Volvé a intentar en unos segundos.'
+                  : undefined
             }
             details={false}
             compact
@@ -164,6 +179,13 @@ export default function Login() {
             {submitting ? 'Ingresando…' : 'Ingresar'}
           </button>
         </form>
+
+        {submitting && slowRequest ? (
+          <p className="auth-loading-hint" role="status">
+            <Icon name="refresh" size={14} />
+            El servidor puede estar despertando. Esperá un momento…
+          </p>
+        ) : null}
 
         <p className="auth-footer">
           ¿No tenés cuenta? <Link to="/register">Registrate</Link>

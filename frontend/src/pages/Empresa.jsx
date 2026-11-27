@@ -14,6 +14,8 @@ import {
 } from '../lib/api.js'
 import { formatCount } from '../lib/format.js'
 
+import '../styles/work.css'
+
 async function fetchCompanies() {
   const result = await getCompanies()
   return [...result].sort((a, b) => a.legalName.localeCompare(b.legalName))

@@ -5,6 +5,8 @@ import TransactionModal from '../components/transactions/TransactionModal.jsx'
 import { useTransactions } from '../hooks/useTransactions.js'
 import { formatCurrency } from '../lib/format.js'
 
+import '../styles/transactions.css'
+
 export default function Dashboard() {
   const [modalOpen, setModalOpen] = useState(false)
   const { summary, transactions } = useTransactions()

@@ -6,6 +6,8 @@ import TransactionModal from '../components/transactions/TransactionModal.jsx'
 import { useTransactions } from '../hooks/useTransactions.js'
 import { CATEGORIES } from '../lib/constants.js'
 
+import '../styles/transactions.css'
+
 const TYPE_FILTERS = [
   { value: 'todas', label: 'Todos los tipos' },
   { value: 'ingreso', label: 'Solo ingresos' },

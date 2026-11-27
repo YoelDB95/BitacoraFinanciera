@@ -16,6 +16,8 @@ import {
 import { createRoute, getCompanies, getRoutes } from '../lib/api.js'
 import { formatCount, formatCurrency, formatDate, formatKm } from '../lib/format.js'
 
+import '../styles/work.css'
+
 async function fetchCompanies() {
   const result = await getCompanies()
   return [...result].sort((a, b) => a.legalName.localeCompare(b.legalName))
@@ -26,8 +28,8 @@ export default function Work() {
   const [companiesStatus, setCompaniesStatus] = useState('loading')
   const [companiesError, setCompaniesError] = useState(null)
   const [range, setRange] = useState(() => ({
-    ...resolvePreset('30'),
-    preset: '30',
+    ...resolvePreset('mes'),
+    preset: 'mes',
   }))
   const [routes, setRoutes] = useState([])
   const [routesStatus, setRoutesStatus] = useState('loading')

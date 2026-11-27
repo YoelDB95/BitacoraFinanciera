@@ -6,6 +6,7 @@ import ErrorState from '../components/ui/ErrorState.jsx'
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx'
 import RouteList from '../components/routes/RouteList.jsx'
 import RouteModal from '../components/work/RouteModal.jsx'
+import { CompaniesProvider } from '../context/CompaniesProvider.jsx'
 import { useCompanies } from '../hooks/useCompanies.js'
 import {
   createRoute,
@@ -21,6 +22,9 @@ import {
   toInputMonth,
 } from '../lib/format.js'
 import { companyLabel, routeEntryLabel } from '../lib/routeDisplay.js'
+
+import '../styles/routes.css'
+import '../styles/work.css'
 
 function createDefaultFilters() {
   return {
@@ -51,7 +55,7 @@ function sortRoutesByDateDesc(routes = []) {
   })
 }
 
-export default function Rutas() {
+function RoutesContent() {
   const defaultFilters = useMemo(() => createDefaultFilters(), [])
   const [draft, setDraft] = useState(defaultFilters)
   const [filters, setFilters] = useState(defaultFilters)
@@ -500,5 +504,13 @@ export default function Rutas() {
         onCancel={cancelDeleteCompanyRoute}
       />
     </>
+  )
+}
+
+export default function Rutas() {
+  return (
+    <CompaniesProvider>
+      <RoutesContent />
+    </CompaniesProvider>
   )
 }

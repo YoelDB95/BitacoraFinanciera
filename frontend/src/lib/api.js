@@ -15,6 +15,7 @@ export function setUnauthorizedHandler(handler) {
 }
 
 const GENERIC_MESSAGES = new Set(['error', 'failed', 'fail', 'unknown error'])
+const DEFAULT_TIMEOUT_MS = 20_000
 
 async function readResponseBody(response) {
   if (typeof response.text === 'function') {
@@ -113,7 +114,6 @@ function makeEndpoint(path) {
 async function send(path = '', options = {}) {
   const endpoint = makeEndpoint(path)
   const method = String(options.method ?? 'GET').toUpperCase()
-  let response
 
   const isAuthEndpoint = path.startsWith('/auth/')
   const session = isAuthEndpoint ? null : readSession()
@@ -127,18 +127,44 @@ async function send(path = '', options = {}) {
     ...options.headers,
   }
 
+  const fetchOptions = { ...options }
+  delete fetchOptions.timeoutMs
+
+  const controller =
+    typeof AbortController === 'function' ? new AbortController() : null
+  const timeoutMs = Number(options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
+  const timeoutId =
+    controller && Number.isFinite(timeoutMs) && timeoutMs > 0
+      ? setTimeout(() => controller.abort(), timeoutMs)
+      : null
+
   try {
-    response = await fetch(endpoint, {
-      ...options,
-      method,
-      headers,
-    })
-  } catch (cause) {
-    if (isAbortError(cause)) {
-      throw new ApiError('La solicitud fue cancelada o tardó demasiado.', {
+    let response
+
+    try {
+      response = await fetch(endpoint, {
+        ...fetchOptions,
+        method,
+        headers,
+        ...(controller ? { signal: controller.signal } : {}),
+      })
+    } catch (cause) {
+      if (isAbortError(cause)) {
+        throw new ApiError('La solicitud fue cancelada o tardó demasiado.', {
+          source: 'network',
+          kind: 'timeout',
+          code: 'REQUEST_TIMEOUT',
+          endpoint,
+          method,
+          retryable: true,
+          cause,
+        })
+      }
+
+      throw new ApiError('No se pudo conectar con el servidor.', {
         source: 'network',
-        kind: 'timeout',
-        code: 'REQUEST_TIMEOUT',
+        kind: 'network',
+        code: 'NETWORK_ERROR',
         endpoint,
         method,
         retryable: true,
@@ -146,50 +172,42 @@ async function send(path = '', options = {}) {
       })
     }
 
-    throw new ApiError('No se pudo conectar con el servidor.', {
-      source: 'network',
-      kind: 'network',
-      code: 'NETWORK_ERROR',
-      endpoint,
-      method,
-      retryable: true,
-      cause,
-    })
-  }
-
-  if (response.status === 401 && !isAuthEndpoint) {
-    clearSession()
-    try {
-      unauthorizedHandler?.()
-    } catch {
-      // La limpieza de sesión no debe alterar el error original.
+    if (response.status === 401 && !isAuthEndpoint) {
+      clearSession()
+      try {
+        unauthorizedHandler?.()
+      } catch {
+        // La limpieza de sesión no debe alterar el error original.
+      }
     }
+
+    if (response.status === 204) return null
+
+    const { data, raw } = await readResponseBody(response)
+
+    if (!response.ok) {
+      throw new ApiError(readErrorMessage(data, response.status, raw), {
+        kind: 'server',
+        source: 'backend',
+        status: response.status,
+        statusText: response.statusText ?? '',
+        code: readErrorCode(data),
+        details: readErrorDetails(data),
+        payload: data ?? (raw ? { raw } : null),
+        endpoint,
+        method,
+        requestId: readRequestId(response),
+        retryable:
+          response.status === 408 ||
+          response.status === 429 ||
+          response.status >= 500,
+      })
+    }
+
+    return data
+  } finally {
+    if (timeoutId != null) clearTimeout(timeoutId)
   }
-
-  if (response.status === 204) return null
-
-  const { data, raw } = await readResponseBody(response)
-
-  if (!response.ok) {
-    throw new ApiError(readErrorMessage(data, response.status, raw), {
-      kind: 'server',
-      source: 'backend',
-      status: response.status,
-      statusText: response.statusText ?? '',
-      code: readErrorCode(data),
-      details: readErrorDetails(data),
-      payload: data ?? (raw ? { raw } : null),
-      endpoint,
-      method,
-      requestId: readRequestId(response),
-      retryable:
-        response.status === 408 ||
-        response.status === 429 ||
-        response.status >= 500,
-    })
-  }
-
-  return data
 }
 
 async function requestSession(path, body) {

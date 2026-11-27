@@ -6,6 +6,7 @@ import {
   fromApiCompany,
 } from '../lib/api.js'
 import { CompaniesContext } from './CompaniesContext.js'
+import { useAuth } from '../hooks/useAuth.js'
 
 const COMPANY_COLORS = [
   '#6366f1',
@@ -42,6 +43,7 @@ function withDefaults(company, index) {
 }
 
 export function CompaniesProvider({ children }) {
+  const { isAuthenticated } = useAuth()
   const [companies, setCompanies] = useState(loadCompanies)
 
   useEffect(() => {
@@ -49,6 +51,8 @@ export function CompaniesProvider({ children }) {
   }, [companies])
 
   useEffect(() => {
+    if (!isAuthenticated) return undefined
+
     let active = true
     getCompaniesRequest()
       .then((list) => {
@@ -67,7 +71,7 @@ export function CompaniesProvider({ children }) {
     return () => {
       active = false
     }
-  }, [])
+  }, [isAuthenticated])
 
   const addCompany = useCallback(
     async (data) => {
