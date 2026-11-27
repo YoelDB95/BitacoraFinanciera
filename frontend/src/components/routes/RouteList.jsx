@@ -68,6 +68,14 @@ function RouteActions({ route, company, onEdit, onDelete, busy }) {
   )
 }
 
+function PackageCount({ value, tone }) {
+  return (
+    <span className={`routes-table__count routes-table__count--${tone}`}>
+      {formatCount(value)}
+    </span>
+  )
+}
+
 function RouteRow({ route, companyIndex, onEdit, onDelete, busy }) {
   const company = routeCompanies(route, companyIndex)
   const packages = route.empresas?.[0]
@@ -91,14 +99,10 @@ function RouteRow({ route, companyIndex, onEdit, onDelete, busy }) {
       <td className="routes-table__number">{formatKm(route.kmInicial)}</td>
       <td className="routes-table__number">{formatKm(route.kmFinal)}</td>
       <td className="routes-table__number">
-        <span className="routes-table__count routes-table__count--received">
-          {formatCount(packages?.paquetes)}
-        </span>
+        <PackageCount value={packages?.paquetes} tone="received" />
       </td>
       <td className="routes-table__number">
-        <span className="routes-table__count routes-table__count--pending">
-          {formatCount(packages?.noEntregados)}
-        </span>
+        <PackageCount value={packages?.noEntregados} tone="pending" />
       </td>
       <td className="routes-table__amount">
         {route.rateAmount == null ? '—' : formatCurrency(route.rateAmount)}
@@ -149,14 +153,14 @@ function RouteCard({ route, companyIndex, onEdit, onDelete, busy }) {
         </div>
         <div>
           <dt>Recibidos</dt>
-          <dd className="routes-table__count--received">
-            {formatCount(packages?.paquetes)}
+          <dd>
+            <PackageCount value={packages?.paquetes} tone="received" />
           </dd>
         </div>
         <div>
           <dt>No entregados</dt>
-          <dd className="routes-table__count--pending">
-            {formatCount(packages?.noEntregados)}
+          <dd>
+            <PackageCount value={packages?.noEntregados} tone="pending" />
           </dd>
         </div>
         <div>
