@@ -4,6 +4,7 @@ Recibe la petición HTTP, extrae los datos y devuelve la respuesta.
 
 import { type Request, type Response } from 'express';
 import routesService from "./routes.service.js";
+import { NotFoundError } from '../../../utils/Errors.js';
 
 
 
@@ -51,14 +52,17 @@ const deleteRoute = async (req: Request, res: Response): Promise<Response> => {
   }
 }
 
-const deleteCompanyRoute = async (req: Request, res: Response): Promise<Response> => {
+const deleteRouteCompany = async (req: Request, res: Response): Promise<Response> => {
   try {
     const companyRouteId = req.params.id as string
-    const response = await routesService.deleteCompanyRoute(companyRouteId)
-    return res.status(200).json(response)
-  } catch(e) {
+    await routesService.deleteRouteCompany(companyRouteId)
+    return res.status(204).json()
+  } catch(e: unknown) {
+    if (e instanceof NotFoundError)
+      return res.status(404).json({message: 'error.message' })
+
     console.error(e)
-    return res.status(500).json({error: e})
+    return res.status(500).json({error: 'Error interno del servidor'})
   }
 }
 
@@ -67,5 +71,5 @@ export default {
     createRoute,
     modifyRoute,
     deleteRoute,
-    deleteCompanyRoute
+    deleteRouteCompany
 }

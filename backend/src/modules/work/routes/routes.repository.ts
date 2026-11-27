@@ -5,6 +5,14 @@
 import { db } from "../../../prisma/db.js";
 import { CompanyRouteWithoutRouteID, FilterRoutes, Route, UpdateRouteInput } from "./routes.types.js";
 
+const getRouteById = async (routeId: string) => {
+  return await db.orm.public.Routes.where(r => r.id.eq(routeId)).first()
+}
+
+const getRouteCompanyById = async (routeCompanyId: string) => {
+  return await db.orm.public.RouteCompanies.where(r => r.id.eq(routeCompanyId)).first()
+}
+
 const getRouteRates = async () => {
   const runtime = db.runtime();
   const plan = db.raw.sql`
@@ -224,8 +232,12 @@ const updateRouteWithCompanies = async (routeId: string, companyRouteID: string,
 
 const deleteRoute = async (routeId: string) => {}
 
-const deleteCompanyRoute = async (routeCompanyId: string) => {}
+const deleteRouteCompany = async (routeCompanyId: string) => {
+  await db.orm.public.RouteCompanies.where(cr => cr.id.eq(routeCompanyId)).delete()
+}
 
-const routeHasInvoices = async (routeCompanyId: string) => {}
+const routeCompanyHasInvoices = async (routeCompanyId: string) => {
+  return await db.orm.public.InvoiceRouteCompanies.where(irc => irc.routeCompanyId.eq(routeCompanyId)).first()
+}
 
-export default { getRouteRates, getRoutes, getTypeRoute, createRouteWithCompanies, updateRouteWithCompanies, deleteRoute, deleteCompanyRoute, routeHasInvoices }
+export default { getRouteRates, getRoutes, getTypeRoute, createRouteWithCompanies, updateRouteWithCompanies, deleteRoute, deleteRouteCompany, routeCompanyHasInvoices, getRouteCompanyById, getRouteById }

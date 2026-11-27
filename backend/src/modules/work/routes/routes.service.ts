@@ -4,6 +4,7 @@
 
 import { CompanyRouteWithoutRouteID, CreateRouteInput, FilterRoutes, UpdateRouteInput  } from './routes.types.js'
 import routesRepository from "./routes.repository.js"
+import { NotFoundError } from '../../../utils/Errors.js'
 
 const getRoutes = (filters: FilterRoutes) => {
   const hasMonth = Boolean(filters.month)
@@ -134,14 +135,27 @@ const modifyRoute = async (route: UpdateRouteInput) => {
   return updatedRoute
 }
 
-const deleteRoute = async (routeCompanyId: string) => {
-  /*if (routesRepository.routeHasInvoices(routeCompanyId)) {
-    return await routesRepository.deleteRoute(routeCompanyId)
-  }*/
+const deleteRoute = async (routeId: string) => {
+  if (!routeId)
+    throw new Error()
+  
+  
+  await routesRepository.deleteRoute(routeId)
 }
 
-const deleteCompanyRoute = async (routeCompanyId: string) => {
-  return await routesRepository.deleteCompanyRoute(routeCompanyId)
+const deleteRouteCompany = async (routeCompanyId: string) => {
+  if (!routeCompanyId)
+    throw new Error('Falta el id de la ruta')
+
+  const companyRoute = await routesRepository.getRouteCompanyById(routeCompanyId)
+
+  if (!companyRoute)
+    throw new NotFoundError('Registro no encontrado')
+
+  if (await routesRepository.routeCompanyHasInvoices(routeCompanyId))
+    throw new Error()
+
+  await routesRepository.deleteRouteCompany(routeCompanyId)
 }
 
 export default {
@@ -149,5 +163,5 @@ export default {
   createRoute,
   modifyRoute,
   deleteRoute,
-  deleteCompanyRoute
+  deleteRouteCompany
 }
