@@ -309,6 +309,35 @@
     display: flex;
     flex-direction: column;
   }
+
+  .route-card__actions {
+    margin-top: 14px;
+  }
+
+  .route-card__actions .row-actions {
+    gap: 8px;
+  }
+
+  /* Botones táctiles: 44px y con más contraste que en desktop. */
+  .route-card__actions .row-action {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .route-card__actions .row-action svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  /* El borrado se distingue sin depender del hover (no existe en táctil). */
+  .route-card__actions .row-action--danger {
+    color: #fda4af;
+    border-color: rgba(244, 63, 94, 0.35);
+    background: var(--danger-dim);
+  }
 }
 
 @media (max-width: 640px) {

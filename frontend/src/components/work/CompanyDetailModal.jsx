@@ -43,6 +43,13 @@ function readRates(result, fallbackKind) {
   return { routingType, list }
 }
 
+// El endpoint de PACKAGE devuelve las tarifas de todas las empresas del usuario,
+// así que acá se muestran solo las de la empresa abierta.
+function scopeRates(list, routingType, companyId) {
+  if (routingType !== 'PACKAGE') return list
+  return list.filter((rate) => rate.companyId === companyId)
+}
+
 function rateName(rate) {
   if (rate.name) return rate.name
   if (rate.code) return `Ruta ${rate.code}`
@@ -106,9 +113,10 @@ function CompanyDetailForm({ company, onClose, onSaveInfo, onSaveRate }) {
           result,
           company.routingType || 'ROUTE',
         )
+        const scoped = scopeRates(list, routingType, company.id)
         setRateKind(routingType)
-        setRates(list)
-        setRateInputs(rateInputsFrom(list))
+        setRates(scoped)
+        setRateInputs(rateInputsFrom(scoped))
         setRatesError(null)
         setRatesStatus('ready')
       })
@@ -133,16 +141,17 @@ function CompanyDetailForm({ company, onClose, onSaveInfo, onSaveRate }) {
         result,
         company.routingType || 'ROUTE',
       )
+      const scoped = scopeRates(list, routingType, company.id)
       setRateKind(routingType)
-      setRates(list)
-      setRateInputs(rateInputsFrom(list))
+      setRates(scoped)
+      setRateInputs(rateInputsFrom(scoped))
       setRatesError(null)
       setRatesStatus('ready')
     } catch (err) {
       setRatesError(err)
       setRatesStatus('error')
     }
-  }, [company.routingType])
+  }, [company.id, company.routingType])
 
   const update = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }))

@@ -157,6 +157,7 @@ function RouteForm({
   const [rates, setRates] = useState({ ROUTE: [], PACKAGE: [] })
   const [ratesStatus, setRatesStatus] = useState('loading')
   const [ratesError, setRatesError] = useState(null)
+  const [ratesWarning, setRatesWarning] = useState(null)
   const [ratesReload, setRatesReload] = useState(0)
   const [submitError, setSubmitError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
@@ -177,6 +178,7 @@ function RouteForm({
   const retryRates = () => {
     setRatesStatus('loading')
     setRatesError(null)
+    setRatesWarning(null)
     setRatesReload((value) => value + 1)
   }
 
@@ -185,20 +187,52 @@ function RouteForm({
 
     async function loadRates() {
       try {
-        const [routeRates, packageRates] = await Promise.all([
+        // Se piden por separado para que un fallo de PACKAGE no bloquee ROUTE.
+        const [routeResult, packageResult] = await Promise.allSettled([
           getRates('ROUTE'),
           getRates('PACKAGE'),
         ])
         if (!active) return
+
         setRates({
-          ROUTE: routeRates.rates,
-          PACKAGE: packageRates.rates,
+          ROUTE:
+            routeResult.status === 'fulfilled' ? routeResult.value.rates : [],
+          PACKAGE:
+            packageResult.status === 'fulfilled'
+              ? packageResult.value.rates
+              : [],
         })
+
+        if (
+          routeResult.status === 'rejected' &&
+          packageResult.status === 'rejected'
+        ) {
+          setRatesStatus('error')
+          setRatesError(routeResult.reason)
+          setRatesWarning(null)
+          return
+        }
+
         setRatesStatus('ready')
+        setRatesError(null)
+        if (packageResult.status === 'rejected') {
+          setRatesWarning({
+            error: packageResult.reason,
+            title: 'No se pudieron cargar las tarifas por paquete',
+          })
+        } else if (routeResult.status === 'rejected') {
+          setRatesWarning({
+            error: routeResult.reason,
+            title: 'No se pudieron cargar las tarifas por ruta',
+          })
+        } else {
+          setRatesWarning(null)
+        }
       } catch (error) {
         if (!active) return
         setRatesStatus('error')
         setRatesError(error)
+        setRatesWarning(null)
       }
     }
 
@@ -467,6 +501,15 @@ function RouteForm({
           title="No se pudieron cargar las tarifas"
           compact
           onRetry={retryRates}
+        />
+      )}
+      {ratesWarning && (
+        <ErrorNotice
+          error={ratesWarning.error}
+          title={ratesWarning.title}
+          compact
+          onRetry={retryRates}
+          onDismiss={() => setRatesWarning(null)}
         />
       )}
       <div className="modal__grid" style={{ marginBottom: 16 }}>

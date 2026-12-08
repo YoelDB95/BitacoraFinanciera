@@ -202,8 +202,19 @@
     grid-template-columns: 1fr;
   }
 
+  /* Botón táctil de quitar empresa: más grande y con tinte de peligro visible. */
   .route-company__remove {
     justify-self: start;
+    width: 44px;
+    height: 44px;
+    border-color: rgba(244, 63, 94, 0.35);
+    background: var(--danger-dim);
+    color: #fda4af;
+  }
+
+  .route-company__remove svg {
+    width: 19px;
+    height: 19px;
   }
 }
 
