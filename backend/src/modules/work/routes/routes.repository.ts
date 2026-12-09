@@ -4,13 +4,14 @@
 
 import { db } from "../../../prisma/db.js";
 import { CompanyRouteWithoutRouteID, FilterRoutes, Route, UpdateRouteInput } from "./routes.types.js";
+import { and } from "@prisma/orm-postgres/orm-client";
 
 const getRouteById = async (routeId: string) => {
   return await db.orm.public.Routes.where(r => r.id.eq(routeId)).first()
 }
 
 const getRouteCompanyById = async (routeCompanyId: string) => {
-  return await db.orm.public.RouteCompanies.where(r => r.id.eq(routeCompanyId)).first()
+  return await db.orm.public.RouteCompanies.where(r => r.id.eq(routeCompanyId)).include('route', (route) => route.select('userId')).first()
 }
 
 const getRouteRates = async () => {
@@ -39,10 +40,11 @@ const getRouteRates = async () => {
   return await runtime.query(plan);
 }
 
-const getRoutes = async (filters: FilterRoutes) => {
+const getRoutes = async (filters: FilterRoutes, userId: string) => {
   const runtime = db.runtime();
-  let plan
   const companyId = filters.companyId ?? '';
+  
+  let plan
 
   if (filters.month) {
     plan = db.raw.sql`
@@ -65,7 +67,8 @@ const getRoutes = async (filters: FilterRoutes) => {
       INNER JOIN route_companies rc ON rr.id = rc.route_id
       INNER JOIN companies cc ON cc.id = rc.company_id
       LEFT JOIN route_types rt ON rt.id = rc.route_type_id
-      WHERE rr.route_date >= TO_DATE(${filters.month} || '-01', 'YYYY-MM-DD')
+      WHERE rr.user_id = ${userId}
+      AND rr.route_date >= TO_DATE(${filters.month} || '-01', 'YYYY-MM-DD')
       AND rr.route_date < TO_DATE(${filters.month} || '-01', 'YYYY-MM-DD') + INTERVAL '1 month'
       AND (NULLIF(${companyId}, '') IS NULL OR rc.company_id = NULLIF(${companyId}, '')::uuid)
     `
@@ -118,7 +121,8 @@ const getRoutes = async (filters: FilterRoutes) => {
       INNER JOIN route_companies rc ON rr.id = rc.route_id
       INNER JOIN companies cc ON cc.id = rc.company_id
       LEFT JOIN route_types rt ON rt.id = rc.route_type_id
-      WHERE rr.route_date BETWEEN ${filters.startDate}::date AND ${filters.endDate}::date
+      WHERE rr.user_id = ${userId}
+      AND rr.route_date BETWEEN ${filters.startDate}::date AND ${filters.endDate}::date
       AND (NULLIF(${companyId}, '') IS NULL OR rc.company_id = NULLIF(${companyId}, '')::uuid)
     `
       .returnsRow({
@@ -149,7 +153,7 @@ const getRoutes = async (filters: FilterRoutes) => {
   return await runtime.query(plan);
 }
 
-const createRouteWithCompanies = async (route: Route, companyRoute:CompanyRouteWithoutRouteID[], userId: string | null) => {
+const createRouteWithCompanies = async (route: Route, companyRoute:CompanyRouteWithoutRouteID[], userId: string) => {
   return db.transaction(async (tx) => {
     const newRoute = await tx.orm.public.Routes.create({
       destinationCity: route.destinationCity,
@@ -189,14 +193,13 @@ const getTypeRoute = (nameCode: string) => {
   .include('routeType', (routeType) =>
     routeType
       .select('id')
-      .where((routeType) => routeType.name.eq(nameCode))
-      .where((routeType) => routeType.isActive.eq(true))
+      .where((routeType) => and(routeType.name.eq(nameCode), routeType.isActive.eq(true)))
   )
   .orderBy(p => p.validFrom.desc())
   .first()
 }
 
-const updateRouteWithCompanies = async (routeId: string, companyRouteID: string, companyRouteData: Partial<UpdateRouteInput>) => {
+const updateRouteWithCompanies = async (routeId: string, companyRouteID: string, companyRouteData: Partial<UpdateRouteInput>, userId: string) => {
   return db.transaction(async (tx) => {
     const updatedRoute = await tx.orm.public.Routes
       .where((route) => route.id.eq(routeId))  
@@ -204,9 +207,9 @@ const updateRouteWithCompanies = async (routeId: string, companyRouteID: string,
         destinationCity: companyRouteData.destinationCity,
         notes: companyRouteData.notes ?? null,
         routeDate: companyRouteData.routeDate,
-        userId: companyRouteData.userId ?? null,
+        userId: userId ?? null,
         vehicleKmEnd: companyRouteData.vehicleKmEnd == null ? null : String(companyRouteData.vehicleKmEnd),
-        vehicleKmStart: String(companyRouteData.vehicleKmStart)
+        vehicleKmStart: String(companyRouteData.vehicleKmStart),
       })
 
     const updatedCompanyRoute = await tx.orm.public.RouteCompanies

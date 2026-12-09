@@ -10,7 +10,7 @@ import type { CreateCompanyInput, RoutingType } from './companies.types.js';
 
 const getCompanies = async (req: Request, res: Response): Promise<Response> => {
   try {
-    const companies = await companiesService.getCompanies();
+    const companies = await companiesService.getCompanies(req.user?.id ?? '');
 
     const result = companies.map((company) => ({
       id: company.id.toString(),
@@ -45,7 +45,7 @@ const createCompany = async (req: Request<Record<string, string>, unknown, Creat
     return res.status(400).json({ error: 'cuit, legalName, email y nombre del contacto de facturación son obligatorios' });
 
   try {
-    const company = await companiesService.createCompany(req.body, req.user?.id ?? null);
+    const company = await companiesService.createCompany(req.body, req.user?.id ?? '');
     return res.status(201).json(company);
   } catch(error) {
     return res
@@ -60,7 +60,7 @@ const createCompany = async (req: Request<Record<string, string>, unknown, Creat
 const getCompanyRates = async (req: Request, res: Response): Promise<Response> => {  
   const routingType = req.params.routingType as RoutingType
   try {
-    const routeRates = await companiesService.getCompanyRates(routingType);
+    const routeRates = await companiesService.getCompanyRates(routingType, req.user?.id ?? '');
     return res.json(routeRates);
   } catch(error) {
     console.error(error);

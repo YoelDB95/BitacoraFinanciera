@@ -6,9 +6,9 @@ import { db } from "../../../prisma/db.js";
 import { Company, CreateCompanyInput } from "./companies.types.js";
 import { and } from "@prisma/orm-postgres/orm-client";
 
-const getAllCompanies = async () => {
-  return await db.orm.public.Companies
-    .where((company) => company.active.eq(true))
+const getAllCompanies = async (userId: string) => {
+  const companies =  await db.orm.public.Companies
+    .where((company) => and(company.userId.eq(userId), company.active.eq(true)))
     .include('companyBillingContacts', (contacts) =>
       contacts.select('id', 'name', 'email', 'notes', 'isPrimary')
     )
@@ -16,16 +16,17 @@ const getAllCompanies = async () => {
       rates.select('id', 'amount', 'validFrom', 'validTo')
     )
     .all();
-
+    return companies
 }
 
+/*
 const getCompany = (companyId: string) => {
   return db.orm.public.Companies.select('routingType')
   .where((company) =>and(company.id.eq(companyId), company.active.eq(true)))
   .first()
 }
-
-const createCompany = async (companyData: CreateCompanyInput, userId: string | null) => {
+*/
+const createCompany = async (companyData: CreateCompanyInput, userId: string) => {
 	const newCompany = await db.orm.public.Companies.create({
     cuit: companyData.cuit,
     legalName: companyData.legalName,
@@ -39,7 +40,28 @@ const createCompany = async (companyData: CreateCompanyInput, userId: string | n
 	return newCompany
 }
 
-const getPackageRates = async () => db.orm.public.CompanyRates.select('id', 'amount', 'name', 'unit').include('company', company => company.select('id')).orderBy((p) => p.validFrom.desc()).first()
+const getPackageRates = async (userId: string) => {
+  const companies = await db.orm.public.Companies
+    .where((company) => and(company.userId.eq(userId), company.active.eq(true)))
+    .include('companyRates', (rates) =>
+      rates.select('id', 'companyId', 'name', 'unit', 'amount', 'validFrom', 'validTo')
+    )
+    .all();
+
+  return companies
+    .flatMap((company) =>
+      (company.companyRates ?? []).map((rate) => ({
+        id: rate.id,
+        companyId: company.id,
+        name: rate.name,
+        unit: rate.unit,
+        amount: rate.amount,
+        validFrom: rate.validFrom,
+        validTo: rate.validTo,
+      })),
+    )
+    .sort((a, b) => String(b.validFrom ?? '').localeCompare(String(a.validFrom ?? '')));
+};
 
 const createCompanyBillingContact = async (company: Company, body: CreateCompanyInput) => {
 	const newBillingContact = await db.orm.public.CompanyBillingContacts.create({
@@ -55,4 +77,4 @@ const createCompanyBillingContact = async (company: Company, body: CreateCompany
 	return newBillingContact;
 }
 
-export default { getAllCompanies, createCompany, createCompanyBillingContact, getPackageRates, getCompany }
+export default { getAllCompanies, createCompany, createCompanyBillingContact, getPackageRates, /*getCompany */ }

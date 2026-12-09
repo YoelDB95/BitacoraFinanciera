@@ -19,6 +19,12 @@ const createRes = () => {
   return res
 }
 const createReq = (overrides: any = {}) => ({ body: {}, params: {}, ...overrides })
+const expectErrorResponse = (res: any, status: number, body: object) => {
+  expect({
+    status: res.status.mock.lastCall?.[0],
+    body: res.json.mock.lastCall?.[0],
+  }).toEqual({ status, body })
+}
 
 describe('companies.controller', () => {
   beforeEach(() => {
@@ -49,6 +55,7 @@ describe('companies.controller', () => {
 
     await companiesController.getCompanies(createReq(), res)
 
+    expect(serviceMock.getCompanies).toHaveBeenCalledWith('')
     expect(res.json).toHaveBeenCalledWith([
       expect.objectContaining({
         id: 'company-1',
@@ -61,23 +68,41 @@ describe('companies.controller', () => {
     ])
   })
 
-  it('getCompanies responde 500 si el service falla', async () => {
+  it('getCompanies responde 500 con un mensaje estable si el service falla', async () => {
     serviceMock.getCompanies.mockRejectedValue(new Error('boom'))
     const res = createRes()
 
     await companiesController.getCompanies(createReq(), res)
 
-    expect(res.status).toHaveBeenCalledWith(500)
-    expect(res.json).toHaveBeenCalledWith({ error: 'No se pudieron obtener las empresas' })
+    expectErrorResponse(res, 500, {
+      error: 'No se pudieron obtener las empresas',
+    })
   })
 
-  it('createCompany valida campos obligatorios', async () => {
+  it('createCompany devuelve 400 y el mensaje de campos obligatorios', async () => {
     const res = createRes()
 
     await companiesController.createCompany(createReq({ body: { cuit: '1' } }), res)
 
-    expect(res.status).toHaveBeenCalledWith(400)
+    expectErrorResponse(res, 400, {
+      error: 'cuit, legalName, email y nombre del contacto de facturación son obligatorios',
+    })
     expect(serviceMock.createCompany).not.toHaveBeenCalled()
+  })
+
+  it('createCompany devuelve 400 con el mensaje de validación del service', async () => {
+    serviceMock.createCompany.mockRejectedValue(new Error('CUIT inválido'))
+    const res = createRes()
+    const body = {
+      cuit: '1',
+      legalName: 'Acme',
+      billingContactEmail: 'a@a.com',
+      billingContactName: 'Ana',
+    }
+
+    await companiesController.createCompany(createReq({ body }), res)
+
+    expectErrorResponse(res, 400, { error: 'CUIT inválido' })
   })
 
   it('createCompany crea con datos válidos', async () => {
@@ -90,9 +115,9 @@ describe('companies.controller', () => {
     }
     const res = createRes()
 
-    await companiesController.createCompany(createReq({ body }), res)
+    await companiesController.createCompany(createReq({ body, user: { id: 'user-123' } }), res)
 
-    expect(serviceMock.createCompany).toHaveBeenCalledWith(body, null)
+    expect(serviceMock.createCompany).toHaveBeenCalledWith(body, 'user-123')
     expect(res.status).toHaveBeenCalledWith(201)
   })
 
@@ -100,39 +125,39 @@ describe('companies.controller', () => {
     serviceMock.getCompanyRates.mockResolvedValue({ routingType: 'ROUTE', companyRate: [] })
     const res = createRes()
 
-    await companiesController.getCompanyRates(createReq({ params: { routingType: 'ROUTE' } }), res)
+    await companiesController.getCompanyRates(
+      createReq({ params: { routingType: 'ROUTE' } }),
+      res,
+    )
 
-    expect(serviceMock.getCompanyRates).toHaveBeenCalledWith('ROUTE')
+    expect(serviceMock.getCompanyRates).toHaveBeenCalledWith('ROUTE', '')
     expect(res.json).toHaveBeenCalledWith({ routingType: 'ROUTE', companyRate: [] })
   })
 
-  it('getCompanyRates responde 500 si el service falla', async () => {
+  it('getCompanyRates responde 500 con un mensaje estable si el service falla', async () => {
     serviceMock.getCompanyRates.mockRejectedValue(new Error('boom'))
     const res = createRes()
 
     await companiesController.getCompanyRates(createReq({ params: { routingType: 'PACKAGE' } }), res)
 
-    expect(res.status).toHaveBeenCalledWith(500)
+    expectErrorResponse(res, 500, {
+      error: 'No se pudieron obtener las tarifas de la compania',
+    })
   })
 
-  it('createCompany transmite el ID del usuario autenticado', async () => {
-    serviceMock.createCompany.mockResolvedValue({ company: { id: '1' } })
-
-    const body = {
-      cuit: '1',
-      legalName: 'Acme',
-      billingContactEmail: 'a@a.com',
-      billingContactName: 'Ana',
-    }
-
-    const res = createRes()
-    const req = createReq({
-      body,
-      user: { id: 'user-123' },
+  it('getCompanyRates transmite el ID del usuario autenticado', async () => {
+    serviceMock.getCompanyRates.mockResolvedValue({
+      routingType: 'PACKAGE',
+      companyRate: [],
     })
+    const res = createRes()
 
-    await companiesController.createCompany(req, res)
+    await companiesController.getCompanyRates(
+      createReq({ params: { routingType: 'PACKAGE' }, user: { id: 'user-123' } }),
+      res,
+    )
 
-    expect(serviceMock.createCompany).toHaveBeenCalledWith(body, 'user-123')
-  })  
+    expect(serviceMock.getCompanyRates).toHaveBeenCalledWith('PACKAGE', 'user-123')
+    expect(res.json).toHaveBeenCalledWith({ routingType: 'PACKAGE', companyRate: [] })
+  })
 })

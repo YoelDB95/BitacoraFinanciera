@@ -69,7 +69,7 @@ describe('login.service', () => {
     it('rechaza el login si faltan datos', async () => {
       await expect(
         loginService.login({ email: '', password: '' }),
-      ).rejects.toThrow('Email and password are required')
+      ).rejects.toThrow('Correo o contraseña incorrectos.')
 
       expect(userRepositoryMock.findByEmail).not.toHaveBeenCalled()
     })
@@ -148,7 +148,7 @@ describe('login.service', () => {
     it('rechaza el registro si faltan datos', async () => {
       await expect(
         loginService.register({ email: '', name: '', password: '' }),
-      ).rejects.toThrow('Email, password, and name are required')
+      ).rejects.toThrow('Email, nombre y contraseña son obligatorios.')
 
       expect(userRepositoryMock.findByEmail).not.toHaveBeenCalled()
     })

@@ -18,27 +18,45 @@ import companiesService from './companies.service.js'
 describe('companies.service', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('getCompanies delega en el repositorio', async () => {
+  it('getCompanies delega en el repositorio con el userId', async () => {
     repositoryMock.getAllCompanies.mockResolvedValue([{ id: '1' }])
-    const result = await companiesService.getCompanies()
-    expect(repositoryMock.getAllCompanies).toHaveBeenCalledOnce()
+    const result = await companiesService.getCompanies('user-1')
+    expect(repositoryMock.getAllCompanies).toHaveBeenCalledWith('user-1')
     expect(result).toEqual([{ id: '1' }])
   })
 
   it('getCompanyRates usa tarifas de ruta para ROUTE', async () => {
     routesRepositoryMock.getRouteRates.mockResolvedValue([{ amount: '100' }])
-    const result = await companiesService.getCompanyRates('ROUTE')
+    const result = await companiesService.getCompanyRates('ROUTE', 'user-1')
     expect(routesRepositoryMock.getRouteRates).toHaveBeenCalledOnce()
     expect(repositoryMock.getPackageRates).not.toHaveBeenCalled()
-    expect(result).toEqual({ routingType: 'ROUTE', companyRate: [{ amount: '100' }] })
+    expect(result).toEqual({
+      routingType: 'ROUTE',
+      companyRate: [{ amount: '100' }],
+    })
   })
 
-  it('getCompanyRates usa tarifas de paquete para PACKAGE', async () => {
+  it('getCompanyRates pasa el userId a las tarifas de paquete', async () => {
     repositoryMock.getPackageRates.mockResolvedValue([{ amount: '200' }])
-    const result = await companiesService.getCompanyRates('PACKAGE')
-    expect(repositoryMock.getPackageRates).toHaveBeenCalledOnce()
+    const result = await companiesService.getCompanyRates('PACKAGE', 'user-1')
+    expect(repositoryMock.getPackageRates).toHaveBeenCalledWith('user-1')
     expect(routesRepositoryMock.getRouteRates).not.toHaveBeenCalled()
-    expect(result).toEqual({ routingType: 'PACKAGE', companyRate: [{ amount: '200' }] })
+    expect(result).toEqual({
+      routingType: 'PACKAGE',
+      companyRate: [{ amount: '200' }],
+    })
+  })
+
+  it('getCompanyRates devuelve lista vacía si el usuario no tiene tarifas', async () => {
+    repositoryMock.getPackageRates.mockResolvedValue([])
+    const result = await companiesService.getCompanyRates('PACKAGE', 'user-1')
+    expect(result).toEqual({ routingType: 'PACKAGE', companyRate: [] })
+  })
+
+  it('getCompanyRates normaliza null a lista vacía', async () => {
+    repositoryMock.getPackageRates.mockResolvedValue(null)
+    const result = await companiesService.getCompanyRates('PACKAGE', 'user-1')
+    expect(result).toEqual({ routingType: 'PACKAGE', companyRate: [] })
   })
 
   it('createCompany crea empresa y contacto y formatea fechas', async () => {
@@ -55,9 +73,15 @@ describe('companies.service', () => {
       updatedAt: '2026-01-02T00:00:00Z',
     })
 
-    const result = await companiesService.createCompany({ cuit: '1', legalName: 'Acme' }, null)
+    const result = await companiesService.createCompany(
+      { cuit: '1', legalName: 'Acme' },
+      'user-1',
+    )
 
-    expect(repositoryMock.createCompany).toHaveBeenCalledWith({ cuit: '1', legalName: 'Acme' }, null)
+    expect(repositoryMock.createCompany).toHaveBeenCalledWith(
+      { cuit: '1', legalName: 'Acme' },
+      'user-1',
+    )
     expect(repositoryMock.createCompanyBillingContact).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'company-1' }),
       { cuit: '1', legalName: 'Acme' },
@@ -86,7 +110,10 @@ describe('companies.service', () => {
     })
     repositoryMock.createCompanyBillingContact.mockResolvedValue(null)
 
-    const result = await companiesService.createCompany({ cuit: '1', legalName: 'Acme' }, null)
+    const result = await companiesService.createCompany(
+      { cuit: '1', legalName: 'Acme' },
+      'user-1',
+    )
     expect(result.billingContact).toBeNull()
   })
 })

@@ -8,7 +8,7 @@ import { toIso } from '../../../utils/utils.js';
 import { CreateCompanyInput, RoutingType } from './companies.types.js';
 import routesRepository from '../routes/routes.repository.js';
 
-const createCompany = async (body: CreateCompanyInput, userId: string | null) => {
+const createCompany = async (body: CreateCompanyInput, userId: string) => {
   const company = await companiesRepository.createCompany(body, userId);
   
  	let billingContact = null;
@@ -33,16 +33,19 @@ const createCompany = async (body: CreateCompanyInput, userId: string | null) =>
 	}
 }
 
-const getCompanies = () => companiesRepository.getAllCompanies()
+const getCompanies = (userId: string) => companiesRepository.getAllCompanies(userId);
 
-const getCompanyRates = async (routingType: RoutingType) => {
-  const companyRate = routingType === 'ROUTE' ? await routesRepository.getRouteRates() : await companiesRepository.getPackageRates()
+const getCompanyRates = async (routingType: RoutingType, userId: string) => {
+  const companyRate =
+    routingType === 'ROUTE'
+      ? await routesRepository.getRouteRates()
+      : await companiesRepository.getPackageRates(userId);
+
   return {
     routingType,
-    companyRate
+    companyRate: companyRate ?? [],
   };
-}
-
+};
 export default {
   createCompany,
   getCompanies,

@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express"
 import jwt from "jsonwebtoken"
 import loginRepository from "../modules/work/login/login.repository.js"
+import type { JwtPayload } from 'jsonwebtoken';
 
 declare global {
   namespace Express {
@@ -16,6 +17,10 @@ const authenticate = async (req: Request, res: Response, next: NextFunction) => 
     return res.status(401).json({ message: 'Authorization header missing' });
   }
 
+  if (!authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ message: 'Authorization header must use Bearer scheme' });
+  }
+  
   const token = authHeader.split(' ')[1];
   if (!token) {
     return res.status(401).json({ message: 'Token missing' });
@@ -26,31 +31,39 @@ const authenticate = async (req: Request, res: Response, next: NextFunction) => 
     return res.status(500).json({ message: 'JWT secret not configured' });
   }
 
-  try {
-    const decoded = jwt.verify(token, secret);
+  let decoded: JwtPayload;
 
-    if (typeof decoded === "string" || typeof decoded.id !== "string") {
+  try {
+    const payload = jwt.verify(token, secret);
+
+    if (typeof payload === 'string' || typeof payload.id !== 'string') {
       return res.status(401).json({ message: 'Invalid token payload' });
     }
 
-    const user = await loginRepository.findById(decoded.id);
-    if (!user) {
-      return res.status(401).json({ message: 'User not found' });
-    }
-
-    if (user.id !== decoded.id) {
-      return res.status(401).json({ message: 'Token does not match user' });
-    }
-
-    req.user = user; // Attach the user object to the request
-    next();
-  } catch (error) {
-    return res.status(401).json({ message: error instanceof Error ? error.message : 'Invalid token' });
+    decoded = payload;
+  } catch(e) {
+    return res.status(401).json({ message: 'Invalid token' });
   }
+
+  let user: Awaited<ReturnType<typeof loginRepository.findById>>;
+
+  try {
+    user = await loginRepository.findById(decoded.id);
+  } catch (e) {
+    console.error('Error loading authenticated user:', e);
+    return res.status(500).json({ message: 'Error interno del servidor.' });
+  }
+
+  if (!user) {
+    return res.status(401).json({ message: 'User not found' });
+  }
+
+  req.user = user;
+  return next();
 }
 
 const unknownEndpoint = (req: Request, res: Response) => {
-    res.status(404).send({ error: 'unknown endpoint' })
+    res.status(404).send({ message: 'unknown endpoint' })
 }
 
 const handleError = (error: Error, req: Request, res: Response, next: NextFunction) => {
@@ -58,4 +71,5 @@ const handleError = (error: Error, req: Request, res: Response, next: NextFuncti
 
   next(error)
 }
+
 export default { authenticate, handleError, unknownEndpoint }

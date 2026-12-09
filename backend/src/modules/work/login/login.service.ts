@@ -1,10 +1,11 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import userRepository from './login.repository.js';
+import { NotFoundError, ValidationError } from '../../../utils/Errors.js';
 
 const login = async ({ email, password }: { email: string; password: string }) => {
   if (!email || !password) {
-    throw new Error('Email and password are required');
+    throw new ValidationError('Correo o contraseña incorrectos.');
   }
 
   const user = await userRepository.findByEmail(email);
@@ -26,7 +27,7 @@ const login = async ({ email, password }: { email: string; password: string }) =
 
 const register = async ({ email, password, name }: { email: string; password: string; name: string }) => {
   if (!email || !password || !name) {
-    throw new Error('Email, password, and name are required');
+    throw new ValidationError('Email, nombre y contraseña son obligatorios.');
   }
 
   const existingUser = await userRepository.findByEmail(email);
@@ -44,4 +45,4 @@ const register = async ({ email, password, name }: { email: string; password: st
   return { token, tokenType: 'Bearer', expiresIn: 3600, user: { id: newUser.id, email: newUser.email, name: newUser.name } };
 }
 
-export default { login, register }
+export default { login, register };
