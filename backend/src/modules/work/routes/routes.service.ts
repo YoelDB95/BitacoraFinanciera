@@ -130,8 +130,6 @@ const modifyRoute = async (route: UpdateRouteInput, userId: string) => {
   }
 
   const { routeCompanyId, routeId, ...routeData } = route
-  // se debe verificarque que el usuario tenga permisos para modificar la ruta, por ejemplo, que sea el mismo usuario que creó la ruta o que tenga un rol de administrador. 
-  // Esto se puede hacer consultando la base de datos para obtener el usuario asociado a la ruta y comparándolo con el usuario actual. Si no tiene permisos, se debe lanzar un error de autorización.
   
   const r = await routesRepository.getRouteById(routeId)
   if (!r)

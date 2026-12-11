@@ -3,7 +3,7 @@
 */
 
 import { db } from "../../../prisma/db.js";
-import { CompanyRouteWithoutRouteID, FilterRoutes, Route, UpdateRouteInput } from "./routes.types.js";
+import { CompanyRouteWithoutRouteID, FilterRoutes, Route, RouteRate, UpdateRouteInput } from "./routes.types.js";
 import { and } from "@prisma/orm-postgres/orm-client";
 
 const getRouteById = async (routeId: string) => {
@@ -243,4 +243,17 @@ const routeCompanyHasInvoices = async (routeCompanyId: string) => {
   return await db.orm.public.InvoiceRouteCompanies.where(irc => irc.routeCompanyId.eq(routeCompanyId)).first()
 }
 
-export default { getRouteRates, getRoutes, getTypeRoute, createRouteWithCompanies, updateRouteWithCompanies, deleteRoute, deleteRouteCompany, routeCompanyHasInvoices, getRouteCompanyById, getRouteById }
+const updateRouteRates = async (rates: RouteRate[]) => {
+  return db.transaction(async (tx) => {
+    for (const rate of rates) {
+      await tx.orm.public.RouteRates
+        .create({
+          amount: String(rate.amount),
+          routeTypeId: rate.routeTypeId,
+          validFrom: rate.validFrom,
+        });
+    }
+  })
+}
+
+export default { getRouteRates, getRoutes, getTypeRoute, createRouteWithCompanies, updateRouteWithCompanies, deleteRoute, deleteRouteCompany, routeCompanyHasInvoices, getRouteCompanyById, getRouteById, updateRouteRates }

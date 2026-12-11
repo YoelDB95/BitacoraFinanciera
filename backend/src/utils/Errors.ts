@@ -18,3 +18,17 @@ export class ValidationError extends Error {
     this.name = 'ValidationError'
   }
 }
+
+export class RouteTypeError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'RouteTypeError'
+  }
+}
+
+export class EmptyArrayError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'EmptyArrayError'
+  }
+}

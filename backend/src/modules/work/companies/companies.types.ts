@@ -1,3 +1,5 @@
+import { RoutingType } from "../routes/routes.types.js";
+
 export interface CreateCompanyInput {
   cuit: string;
   legalName: string;
@@ -8,6 +10,11 @@ export interface CreateCompanyInput {
   billingContactEmail?: string | null;
   billingContactNotes?: string | null;
   routingType?: RoutingType | null;
+  active?: boolean | null;
+}
+
+export interface UpdateCompanyInput extends Partial<CreateCompanyInput> {
+  billingContactId?: string | null;
 }
 
 export interface Company {
@@ -24,4 +31,10 @@ export interface Company {
   routingType: RoutingType;
 }
 
-export type RoutingType = 'ROUTE' | 'PACKAGE'
+export interface CompanyRate {
+  amount: number;
+  companyId: string;
+  name: string;
+  unit: string;
+  validFrom: string;
+}

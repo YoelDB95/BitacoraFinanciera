@@ -2,7 +2,7 @@ export interface ServiceRoute
   extends Route,
     Omit<CompanyRoute, 'companyId' | 'routeId'> {
   	companies: {
-			routingType: 'ROUTE' | 'PACKAGE',
+			routingType: RoutingType,
 			companyId: string,
 			packagesReceived?: number | null,
 			packagesUndelivered?: number | null,
@@ -19,7 +19,7 @@ export type CreateRouteInput = {
   notes?: string | null;
   companies: Array<{
     companyId: string;
-    routingType: 'ROUTE' | 'PACKAGE';
+    routingType: RoutingType;
     packagesReceived: number;
     packagesUndelivered: number;
     rateAmount: number;
@@ -66,4 +66,12 @@ export interface FilterRoutes {
 
 export interface UpdateRouteInput extends Route, CompanyRoute {
 	routeCompanyId?: string;
+}
+
+export type RoutingType = 'ROUTE' | 'PACKAGE'
+
+export interface RouteRate {
+    routeTypeId: string;
+    amount: number;
+    validFrom: string;
 }

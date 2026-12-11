@@ -5,7 +5,9 @@ Recibe la petición HTTP, extrae los datos y devuelve la respuesta.
 import companiesService from './companies.service.js';
 import { type Request, type Response } from 'express';
 import {toIso, activeRateAmount} from '../../../utils/utils.js'
-import type { CreateCompanyInput, RoutingType } from './companies.types.js';
+import type { CreateCompanyInput} from './companies.types.js';
+import { RoutingType } from '../routes/routes.types.js';
+import { EmptyArrayError, RouteTypeError, UnauthorizedError, ValidationError } from '../../../utils/Errors.js';
 
 
 const getCompanies = async (req: Request, res: Response): Promise<Response> => {
@@ -68,8 +70,51 @@ const getCompanyRates = async (req: Request, res: Response): Promise<Response> =
   }
 }
 
+const updateCompanyRate = async (req: Request, res: Response): Promise<Response> => {
+  const routingType = req.params.routingType as RoutingType;
+  const { rates } = req.body;
+
+  try {
+    const updatedRate = await companiesService.updateCompanyRate(routingType, rates, req.user?.id ?? '');
+    return res.status(201).json(updatedRate);
+  } catch(e: unknown) {
+    console.error(e);
+
+    if (e instanceof RouteTypeError) {
+      return res.status(400).json({ message: e.message });
+    }
+    if (e instanceof ValidationError) {
+      return res.status(400).json({ message: e.message });
+    }
+    if (e instanceof EmptyArrayError) {
+      return res.status(400).json({ message: e.message });
+    }
+    if (e instanceof UnauthorizedError) {
+      return res.status(401).json({ message: e.message });
+    }
+    
+    return res.status(500).json({ message: 'No se pudo actualizar la tarifa de la empresa' });
+  }
+}
+
+const updateCompany = async (req: Request, res: Response): Promise<Response> => {
+  console.log('Received request to update company:', req.params.companyId, 'with body:', req.body);
+  const companyId = req.params.companyId as string;
+  
+  console.log('Updating company with ID:', companyId);
+  try {
+    const updatedCompany = await companiesService.updateCompany(companyId, req.body, req.user?.id ?? '');
+    return res.status(200).json(updatedCompany);
+  } catch(e: unknown) {
+    console.error(e);
+    return res.status(500).json({ message: 'No se pudo actualizar la empresa' });
+  }
+}
+
 export default {
   getCompanies,
   createCompany,
   getCompanyRates,
+  updateCompanyRate,
+  updateCompany
 };
