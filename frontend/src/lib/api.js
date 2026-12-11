@@ -360,39 +360,38 @@ export async function createCompany(company) {
   return normalizeCompany(data?.company ?? data)
 }
 
-function toUpdatePayload(data = {}) {
+export function toUpdateCompanyPayload(data = {}) {
   const routingType = String(data.routingType ?? '').trim()
 
-  const payload = {
+  return {
+    cuit: String(data.cuit ?? '').trim(),
     legalName: data.legalName ?? '',
     businessName: data.businessName ?? null,
     billingAddress: data.billingAddress ?? null,
     billingNotes: data.billingNotes ?? null,
     billingContactName: data.billingContactName ?? null,
     billingContactEmail: data.billingContactEmail ?? null,
+    billingContactId: data.billingContactId ?? null,
     routingType: routingType || null,
+    active: data.active ?? true,
   }
-  if (data.billingContactNotes) {
-    payload.billingContactNotes = data.billingContactNotes
-  }
-  return payload
 }
 
 export async function updateCompany(id, data) {
   const response = await request(`/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    body: JSON.stringify(toUpdatePayload(data)),
+    method: 'PUT',
+    body: JSON.stringify(toUpdateCompanyPayload(data)),
   })
   return normalizeCompany(response)
 }
 
-export async function updateCompanyRate(routingType, data) {
+export async function updateCompanyRates(routingType, rates) {
   const body = {
-    ...data,
-    routingType: routingType ?? data?.routingType ?? null,
+    rates: Array.isArray(rates) ? rates : [],
+    routingType: routingType ?? null,
   }
   const response = await request(`/rate/${encodeURIComponent(routingType ?? '')}`, {
-    method: 'POST',
+    method: 'PUT',
     body: JSON.stringify(body),
   })
   return response

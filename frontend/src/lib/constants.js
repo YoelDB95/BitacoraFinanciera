@@ -44,6 +44,7 @@ export const NAV_ITEMS = [
     children: [
       { to: '/trabajo/resumen', label: 'Resumen', end: true },
       { to: '/trabajo/empresa', label: 'Empresa', icon: 'building' },
+      { to: '/trabajo/facturacion', label: 'Facturación', icon: 'invoice' },
       { to: '/rutas', label: 'Rutas', icon: 'route', end: true },
     ],
   },

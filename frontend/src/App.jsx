@@ -8,6 +8,7 @@ const Transactions = lazy(() => import('./pages/Transactions.jsx'))
 const Resumen = lazy(() => import('./pages/Resumen.jsx'))
 const Empresa = lazy(() => import('./pages/Empresa.jsx'))
 const Rutas = lazy(() => import('./pages/Rutas.jsx'))
+const Facturacion = lazy(() => import('./pages/Facturacion.jsx'))
 const Login = lazy(() => import('./pages/Login.jsx'))
 const Register = lazy(() => import('./pages/Register.jsx'))
 
@@ -29,6 +30,7 @@ export default function App() {
             <Route index element={<Navigate to="/trabajo/resumen" replace />} />
             <Route path="resumen" element={<Resumen />} />
             <Route path="empresa" element={<Empresa />} />
+            <Route path="facturacion" element={<Facturacion />} />
           </Route>
           <Route path="transacciones" element={<Transactions />} />
           <Route path="rutas" element={<Rutas />} />

@@ -62,6 +62,17 @@ const ICONS = {
       <path d="m9 6 6 6-6 6" />
     </>
   ),
+  chevronLeft: (
+    <>
+      <path d="m15 6-6 6 6 6" />
+    </>
+  ),
+  send: (
+    <>
+      <path d="M22 2 11 13" />
+      <path d="m22 2-7 20-4-9-9-4 20-7Z" />
+    </>
+  ),
   trash: (
     <>
       <path d="M4 7h16" />
@@ -236,6 +247,13 @@ const ICONS = {
   chevronDown: (
     <>
       <path d="m6 9 6 6 6-6" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 3v12" />
+      <path d="m7 11 5 5 5-5" />
+      <path d="M4 21h16" />
     </>
   ),
 }

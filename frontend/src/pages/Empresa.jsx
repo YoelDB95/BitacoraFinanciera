@@ -10,7 +10,7 @@ import {
   getCompanies,
   createCompany,
   updateCompany,
-  updateCompanyRate,
+  updateCompanyRates,
 } from '../lib/api.js'
 import { formatCount } from '../lib/format.js'
 
@@ -86,9 +86,9 @@ export default function Empresa() {
     [load],
   )
 
-  const handleSaveRate = useCallback(
-    async (routingType, data) => {
-      await updateCompanyRate(routingType, data)
+  const handleSaveRates = useCallback(
+    async (routingType, rates) => {
+      await updateCompanyRates(routingType, rates)
       await load(selectedCompany?.id)
     },
     [load, selectedCompany],
@@ -214,7 +214,7 @@ export default function Empresa() {
         onClose={() => setDetailOpen(false)}
         company={selectedCompany}
         onSaveInfo={handleSaveInfo}
-        onSaveRate={handleSaveRate}
+        onSaveRates={handleSaveRates}
       />
     </>
   )

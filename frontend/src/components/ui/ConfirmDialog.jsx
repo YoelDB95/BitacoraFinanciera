@@ -10,11 +10,18 @@ export default function ConfirmDialog({
   confirmLabel = 'Confirmar',
   cancelLabel = 'Cancelar',
   loading = false,
+  loadingLabel = 'Eliminando…',
   error = null,
+  errorTitle = 'No se pudo completar la eliminación',
+  tone = 'danger',
+  icon = 'alert',
+  confirmIcon,
   onConfirm,
   onCancel,
 }) {
   const dismissible = !loading
+  const confirmIconName =
+    confirmIcon ?? (tone === 'danger' ? 'trash' : 'check')
 
   return (
     <Modal
@@ -22,7 +29,7 @@ export default function ConfirmDialog({
       onClose={onCancel}
       title={title}
       description={description}
-      icon="alert"
+      icon={icon}
       initialFocus=".confirm-dialog__cancel"
       dismissible={dismissible}
       footer={
@@ -37,12 +44,12 @@ export default function ConfirmDialog({
           </button>
           <button
             type="button"
-            className="button button--danger confirm-dialog__confirm"
+            className={`button button--${tone} confirm-dialog__confirm`}
             onClick={onConfirm}
             disabled={loading}
           >
-            <Icon name={loading ? 'refresh' : 'trash'} size={15} />
-            {loading ? 'Eliminando…' : confirmLabel}
+            <Icon name={loading ? 'refresh' : confirmIconName} size={15} />
+            {loading ? loadingLabel : confirmLabel}
           </button>
         </>
       }
@@ -61,7 +68,7 @@ export default function ConfirmDialog({
       {error ? (
         <ErrorNotice
           error={error}
-          title="No se pudo completar la eliminación"
+          title={errorTitle}
           details={false}
           compact
         />

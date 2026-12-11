@@ -77,6 +77,22 @@ export function formatMonth(value) {
   return monthFormatter.format(new Date(Number(year), monthNumber - 1, 1))
 }
 
+export function shiftMonth(value, delta = 0) {
+  const [year, month] = String(value ?? '').split('-').map(Number)
+
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    month < 1 ||
+    month > 12
+  ) {
+    return value ?? ''
+  }
+
+  const date = new Date(year, month - 1 + delta, 1)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+}
+
 export function parseAmount(raw) {
   const normalized = String(raw).replace(/[^\d.-]/g, '')
   return normalized === '' ? 0 : Number.parseFloat(normalized)

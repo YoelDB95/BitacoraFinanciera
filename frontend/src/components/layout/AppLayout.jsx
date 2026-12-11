@@ -57,7 +57,7 @@ const isMatch = (item) =>
       <aside className={`sidebar${menuOpen ? ' sidebar--open' : ''}`}>
         <div className="sidebar__brand">
           <span className="sidebar__logo">
-            <Icon name="wallet" size={20} />
+            <img src="/logo.png" alt="" />
           </span>
           <span className="sidebar__brand-text">
             <span className="sidebar__title">Bitácora</span>

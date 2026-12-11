@@ -83,7 +83,7 @@ export default function Login() {
       <div className="auth-card card">
         <div className="auth-brand">
           <span className="auth-brand__logo">
-            <Icon name="wallet" size={22} />
+            <img src="/logo.png" alt="" />
           </span>
           <span>
             <span className="auth-brand__title">Bitácora</span>

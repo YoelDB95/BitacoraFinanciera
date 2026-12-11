@@ -153,6 +153,10 @@
   --accent: var(--danger);
 }
 
+.stat--warning {
+  --accent: var(--warning);
+}
+
 .stat--brand {
   --accent: var(--brand-soft);
 }
@@ -163,6 +167,10 @@
 
 .stat--danger .stat__value {
   color: #fb7185;
+}
+
+.stat--warning .stat__value {
+  color: #fbbf24;
 }
 
 /* ---------- Empty state ---------- */

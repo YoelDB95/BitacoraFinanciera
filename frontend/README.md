@@ -64,3 +64,14 @@ Validaciones del frontend:
 - `password`: obligatoria; en el registro mínimo 6 caracteres.
 
 CORS debe permitir el header `Authorization` además de `Content-Type`.
+
+## Facturación
+
+La vista `/trabajo/facturacion` calcula lo pendiente de facturar con datos reales de la API:
+
+- `GET /companies` para identificar a las empresas y su tipo de ruta.
+- `GET /routes?month=YYYY-MM` para obtener las rutas del mes seleccionado.
+
+Cada ruta pendiente se agrupa por empresa junto con su fecha, ciudad, paquetes y monto. Al generar una factura se crea un borrador con esas rutas y desde la lista se puede avanzar el estado a **enviada** y luego a **pagada**.
+
+Mientras el backend no exponga un módulo de facturas, las facturas generadas se guardan en `localStorage` bajo la clave `bitacora.facturacion.v1`. Esto permite probar el flujo completo sin inventar endpoints.

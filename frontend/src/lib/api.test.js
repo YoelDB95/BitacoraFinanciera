@@ -10,6 +10,8 @@ import {
   setUnauthorizedHandler,
   toRoutePayload,
   toUpdateRoutePayload,
+  updateCompany,
+  updateCompanyRates,
   updateRoute,
 } from './api.js'
 import { saveSession } from './authStorage.js'
@@ -350,6 +352,96 @@ describe('route API payload', () => {
         '/api/routes?startDate=2026-10-01&endDate=2026-10-15&companyId=company-1',
       ),
       expect.any(Object),
+    )
+  })
+})
+
+describe('company update', () => {
+  it('updates a company with a PUT and the minimal payload', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        id: 'company-1',
+        cuit: '20-12345678-9',
+        legalName: 'Acme',
+        active: true,
+      }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await updateCompany('company-1', {
+      cuit: '20-12345678-9',
+      legalName: 'Acme',
+      businessName: 'Acme Express',
+      billingAddress: 'Calle 1',
+      billingNotes: 'Notas',
+      billingContactName: 'Laura Mendoza',
+      billingContactEmail: 'facturacion@acme.com',
+      billingContactId: 'contact-1',
+      routingType: 'ROUTE',
+      active: true,
+    })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toContain('/api/companies/company-1')
+    expect(options.method).toBe('PUT')
+    expect(JSON.parse(options.body)).toEqual({
+      cuit: '20-12345678-9',
+      legalName: 'Acme',
+      businessName: 'Acme Express',
+      billingAddress: 'Calle 1',
+      billingNotes: 'Notas',
+      billingContactName: 'Laura Mendoza',
+      billingContactEmail: 'facturacion@acme.com',
+      billingContactId: 'contact-1',
+      routingType: 'ROUTE',
+      active: true,
+    })
+  })
+})
+
+describe('company rates', () => {
+  it('updates all the company rates in a single PUT', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ updated: true }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(
+      updateCompanyRates('PACKAGE', [
+        {
+          amount: 1200,
+          companyId: 'company-1',
+          name: 'Paquete chico',
+          unit: 'paquete',
+          validFrom: '2026-12-10',
+        },
+      ]),
+    ).resolves.toEqual({ updated: true })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/api/companies/rate/PACKAGE'),
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({
+          rates: [
+            {
+              amount: 1200,
+              companyId: 'company-1',
+              name: 'Paquete chico',
+              unit: 'paquete',
+              validFrom: '2026-12-10',
+            },
+          ],
+          routingType: 'PACKAGE',
+        }),
+      }),
     )
   })
 })
