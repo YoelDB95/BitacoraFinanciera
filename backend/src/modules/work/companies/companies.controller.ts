@@ -98,10 +98,8 @@ const updateCompanyRate = async (req: Request, res: Response): Promise<Response>
 }
 
 const updateCompany = async (req: Request, res: Response): Promise<Response> => {
-  console.log('Received request to update company:', req.params.companyId, 'with body:', req.body);
   const companyId = req.params.companyId as string;
   
-  console.log('Updating company with ID:', companyId);
   try {
     const updatedCompany = await companiesService.updateCompany(companyId, req.body, req.user?.id ?? '');
     return res.status(200).json(updatedCompany);
